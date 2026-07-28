@@ -230,6 +230,10 @@ pub(crate) struct PropWriter<C> {
     tx: Option<Sender>,
     name: String,
     props: Vec<Element>,
+    // NEXTCLOUD-RS PATCH (PHASE-12.1): the client's explicitly requested
+    // property set (namespace, name) for `<prop>` requests. `None` for
+    // allprop/propname, where every driver property must be returned.
+    requested: Option<Vec<(Option<String>, String)>>,
     fs: Box<dyn GuardedFileSystem<C>>,
     ls: Option<Box<dyn DavLockSystem>>,
     useragent: String,
@@ -781,11 +785,24 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         }
         emitter.write(ev)?;
 
+        // NEXTCLOUD-RS PATCH (PHASE-12.1): remember the explicitly requested
+        // property set so write_props() can filter filesystem-driver
+        // properties to the request and 404 requested-but-unavailable
+        // properties, mirroring SabreDAV/Nextcloud PHP semantics
+        // (RFC 4918 §9.1).
+        let requested = (name == "prop").then(|| {
+            props
+                .iter()
+                .map(|e| (e.namespace.clone(), e.name.clone()))
+                .collect()
+        });
+
         Ok(Self {
             emitter,
             tx: None,
             name: name.to_string(),
             props,
+            requested,
             fs,
             ls: ls.cloned(),
             useragent: ua.to_string(),
@@ -912,11 +929,13 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
                         }
                     }
                     "getcontenttype" => {
-                        return if meta.is_dir() {
-                            self.build_elem(docontent, pfx, prop, "httpd/unix-directory")
-                        } else {
-                            self.build_elem(docontent, pfx, prop, path.get_mime_type_str())
-                        };
+                        // NEXTCLOUD-RS PATCH (PHASE-12.1): collections have no
+                        // content type. PHP/SabreDAV report this property in a
+                        // 404 propstat for directories instead of returning
+                        // "httpd/unix-directory".
+                        if !meta.is_dir() {
+                            return self.build_elem(docontent, pfx, prop, path.get_mime_type_str());
+                        }
                     }
                     "getlastmodified" => {
                         if let Ok(time) = meta.modified() {
@@ -1195,7 +1214,12 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
             let res = self
                 .build_prop(p, path, &*meta, &mut qc, do_content)
                 .await?;
-            if res.status == StatusCode::OK {
+            // NEXTCLOUD-RS PATCH (PHASE-12.1): for explicit <prop> requests,
+            // keep non-OK results as well so that requested-but-unavailable
+            // properties are grouped into a 404 propstat (RFC 4918 §9.1,
+            // matching PHP/SabreDAV) instead of being silently dropped.
+            // allprop/propname keep the original drop behavior.
+            if res.status == StatusCode::OK || self.name == "prop" {
                 add_sc_elem(&mut props, res.status, res.element);
             }
         }
@@ -1230,8 +1254,26 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
             && let Ok(v) = self.fs.get_props(path, true, &self.credentials).await
         {
             v.into_iter()
+                // NEXTCLOUD-RS PATCH (PHASE-12.1): for explicit <prop>
+                // requests, only return driver properties the client actually
+                // asked for — PHP/SabreDAV never return unrequested
+                // properties. allprop/propname return everything.
+                .filter(|dp| match &self.requested {
+                    None => true,
+                    Some(req) => req
+                        .iter()
+                        .any(|(ns, name)| *name == dp.name && *ns == dp.namespace),
+                })
                 .map(davprop_to_element)
-                .for_each(|e| add_sc_elem(&mut props, StatusCode::OK, e));
+                .for_each(|e| {
+                    // NEXTCLOUD-RS PATCH (PHASE-12.1): a driver-supplied
+                    // property takes precedence over a NOT_FOUND placeholder
+                    // recorded above for the same requested name (e.g.
+                    // DAV:displayname, which build_prop only resolves via the
+                    // dead-property store).
+                    remove_sc_elem(&mut props, StatusCode::NOT_FOUND, &e);
+                    add_sc_elem(&mut props, StatusCode::OK, e);
+                });
         }
 
         self.write_propresponse(path, props)
@@ -1402,6 +1444,27 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
 fn add_sc_elem(hm: &mut HashMap<StatusCode, Vec<Element>>, sc: StatusCode, e: Element) {
     hm.entry(sc).or_default();
     hm.get_mut(&sc).unwrap().push(e)
+}
+
+// NEXTCLOUD-RS PATCH (PHASE-12.1): remove the element with the same name and
+// effective namespace as `e` from the given status group. Used when a driver
+// property overrides a NOT_FOUND placeholder. build_prop() placeholders carry
+// prefix-only names (namespace: None), while parsed driver properties carry
+// full namespaces, so the comparison normalizes "D" → DAV:.
+fn remove_sc_elem(hm: &mut HashMap<StatusCode, Vec<Element>>, sc: StatusCode, e: &Element) {
+    fn ns_of(el: &Element) -> String {
+        match &el.namespace {
+            Some(n) => n.clone(),
+            None => match el.prefix.as_deref() {
+                Some("D") => NS_DAV_URI.to_string(),
+                _ => String::new(),
+            },
+        }
+    }
+    if let Some(v) = hm.get_mut(&sc) {
+        let (ns, name) = (ns_of(e), e.name.clone());
+        v.retain(|x| !(ns_of(x) == ns && x.name == name));
+    }
 }
 
 fn element_to_davprop_full(elem: &Element) -> DavProp {
