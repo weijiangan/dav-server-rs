@@ -108,7 +108,7 @@ pub fn create_addressbook_home_set(prefix: &str, path: &str) -> Element {
     let mut elem = Element::new("CARD:addressbook-home-set");
     elem.namespace = Some(NS_CARDDAV_URI.to_string());
 
-    let mut href = Element::new("D:href");
+    let mut href = Element::new("d:href");
     href.namespace = Some("DAV:".to_string());
     href.children
         .push(xmltree::XMLNode::Text(format!("{prefix}{path}")));

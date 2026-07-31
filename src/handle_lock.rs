@@ -245,7 +245,7 @@ pub(crate) async fn list_lockdiscovery(
     ls: Option<&Box<dyn DavLockSystem>>,
     path: &DavPath,
 ) -> Element {
-    let mut elem = Element::new2("D:lockdiscovery");
+    let mut elem = Element::new2("d:lockdiscovery");
 
     // must have a locksystem or bail
     let locksystem = match ls {
@@ -263,27 +263,27 @@ pub(crate) async fn list_lockdiscovery(
 
 #[allow(clippy::borrowed_box)]
 pub(crate) fn list_supportedlock(ls: Option<&Box<dyn DavLockSystem>>) -> Element {
-    let mut elem = Element::new2("D:supportedlock");
+    let mut elem = Element::new2("d:supportedlock");
 
     // must have a locksystem or bail
     if ls.is_none() {
         return elem;
     }
 
-    let mut entry = Element::new2("D:lockentry");
-    let mut scope = Element::new2("D:lockscope");
-    let mut ltype = Element::new2("D:locktype");
-    scope.push_element(Element::new2("D:exclusive"));
-    ltype.push_element(Element::new2("D:write"));
+    let mut entry = Element::new2("d:lockentry");
+    let mut scope = Element::new2("d:lockscope");
+    let mut ltype = Element::new2("d:locktype");
+    scope.push_element(Element::new2("d:exclusive"));
+    ltype.push_element(Element::new2("d:write"));
     entry.push_element(scope);
     entry.push_element(ltype);
     elem.push_element(entry);
 
-    let mut entry = Element::new2("D:lockentry");
-    let mut scope = Element::new2("D:lockscope");
-    let mut ltype = Element::new2("D:locktype");
-    scope.push_element(Element::new2("D:shared"));
-    ltype.push_element(Element::new2("D:write"));
+    let mut entry = Element::new2("d:lockentry");
+    let mut scope = Element::new2("d:lockscope");
+    let mut ltype = Element::new2("d:locktype");
+    scope.push_element(Element::new2("d:shared"));
+    ltype.push_element(Element::new2("d:write"));
     entry.push_element(scope);
     entry.push_element(ltype);
     elem.push_element(entry);
@@ -314,21 +314,21 @@ fn get_timeout(req: &Request<()>, refresh: bool, shared: bool) -> Option<Duratio
 }
 
 fn build_lock_prop(lock: &DavLock, full: bool) -> Element {
-    let mut actlock = Element::new2("D:activelock");
+    let mut actlock = Element::new2("d:activelock");
 
-    let mut elem = Element::new2("D:lockscope");
+    let mut elem = Element::new2("d:lockscope");
     elem.push_element(match lock.shared {
-        false => Element::new2("D:exclusive"),
-        true => Element::new2("D:shared"),
+        false => Element::new2("d:exclusive"),
+        true => Element::new2("d:shared"),
     });
     actlock.push_element(elem);
 
-    let mut elem = Element::new2("D:locktype");
-    elem.push_element(Element::new2("D:write"));
+    let mut elem = Element::new2("d:locktype");
+    elem.push_element(Element::new2("d:write"));
     actlock.push_element(elem);
 
     actlock.push_element(
-        Element::new2("D:depth").text(
+        Element::new2("d:depth").text(
             match lock.deep {
                 false => "0",
                 true => "Infinity",
@@ -337,16 +337,16 @@ fn build_lock_prop(lock: &DavLock, full: bool) -> Element {
         ),
     );
 
-    actlock.push_element(Element::new2("D:timeout").text(match lock.timeout {
+    actlock.push_element(Element::new2("d:timeout").text(match lock.timeout {
         None => "Infinite".to_string(),
         Some(d) => format!("Second-{}", d.as_secs()),
     }));
-    let mut locktokenelem = Element::new2("D:locktoken");
-    locktokenelem.push_element(Element::new2("D:href").text(lock.token.clone()));
+    let mut locktokenelem = Element::new2("d:locktoken");
+    locktokenelem.push_element(Element::new2("d:href").text(lock.token.clone()));
     actlock.push_element(locktokenelem);
 
-    let mut lockroot = Element::new2("D:lockroot");
-    lockroot.push_element(Element::new2("D:href").text(lock.path.with_prefix().as_url_string()));
+    let mut lockroot = Element::new2("d:lockroot");
+    lockroot.push_element(Element::new2("d:href").text(lock.path.with_prefix().as_url_string()));
     actlock.push_element(lockroot);
 
     if let Some(ref o) = lock.owner {
@@ -357,9 +357,9 @@ fn build_lock_prop(lock: &DavLock, full: bool) -> Element {
         return actlock;
     }
 
-    let mut ldis = Element::new2("D:lockdiscovery");
+    let mut ldis = Element::new2("d:lockdiscovery");
     ldis.push_element(actlock);
-    let mut prop = Element::new2("D:prop").ns("D", "DAV:");
+    let mut prop = Element::new2("d:prop").ns("d", "DAV:");
     prop.push_element(ldis);
 
     prop

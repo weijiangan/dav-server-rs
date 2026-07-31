@@ -50,10 +50,10 @@ where
 }
 
 fn write_response(w: &mut XmlWriter, path: &DavPath, sc: StatusCode) -> Result<(), DavError> {
-    w.write(XmlWEvent::start_element("D:response"))?;
+    w.write(XmlWEvent::start_element("d:response"))?;
     let p = path.with_prefix().as_url_string();
-    write_elem(w, "D:href", &p)?;
-    write_elem(w, "D:status", &format!("HTTP/1.1 {sc}"))?;
+    write_elem(w, "d:href", &p)?;
+    write_elem(w, "d:status", &format!("HTTP/1.1 {sc}"))?;
     w.write(XmlWEvent::end_element())?;
     Ok(())
 }
@@ -118,7 +118,7 @@ where
                 standalone: None,
             })
             .map_err(DavError::from)?;
-            xw.write(XmlWEvent::start_element("D:multistatus").ns("D", "DAV:"))
+            xw.write(XmlWEvent::start_element("d:multistatus").ns("d", "DAV:"))
                 .map_err(DavError::from)?;
             let data = xw.inner_mut().take();
             tx.send(data).await;

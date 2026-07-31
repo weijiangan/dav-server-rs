@@ -44,18 +44,18 @@ const NS_OWNCLOUD_URI: &str = "http://owncloud.org/ns";
 // list returned by PROPFIND <propname/>.
 #[cfg(all(feature = "caldav", feature = "carddav"))]
 const PROPNAME_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
-    "D:quota-available-bytes",
-    "D:quota-used-bytes",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
+    "d:quota-available-bytes",
+    "d:quota-used-bytes",
     "A:executable",
     "Z:Win32LastAccessTime",
     "C:calendar-description",
@@ -71,18 +71,18 @@ const PROPNAME_STR: &[&str] = &[
 
 #[cfg(all(feature = "caldav", not(feature = "carddav")))]
 const PROPNAME_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
-    "D:quota-available-bytes",
-    "D:quota-used-bytes",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
+    "d:quota-available-bytes",
+    "d:quota-used-bytes",
     "A:executable",
     "Z:Win32LastAccessTime",
     "C:calendar-description",
@@ -94,18 +94,18 @@ const PROPNAME_STR: &[&str] = &[
 
 #[cfg(all(feature = "carddav", not(feature = "caldav")))]
 const PROPNAME_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
-    "D:quota-available-bytes",
-    "D:quota-used-bytes",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
+    "d:quota-available-bytes",
+    "d:quota-used-bytes",
     "A:executable",
     "Z:Win32LastAccessTime",
     "CARD:addressbook-description",
@@ -116,18 +116,18 @@ const PROPNAME_STR: &[&str] = &[
 
 #[cfg(not(any(feature = "caldav", feature = "carddav")))]
 const PROPNAME_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
-    "D:quota-available-bytes",
-    "D:quota-used-bytes",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
+    "d:quota-available-bytes",
+    "d:quota-used-bytes",
     "A:executable",
     "Z:Win32LastAccessTime",
 ];
@@ -135,16 +135,16 @@ const PROPNAME_STR: &[&str] = &[
 // properties returned by PROPFIND <allprop/> or empty body.
 #[cfg(all(feature = "caldav", feature = "carddav"))]
 const ALLPROP_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
     "C:supported-calendar-component-set",
     "C:supported-calendar-data",
     "CARD:supported-address-data",
@@ -152,61 +152,61 @@ const ALLPROP_STR: &[&str] = &[
 
 #[cfg(all(feature = "caldav", not(feature = "carddav")))]
 const ALLPROP_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
     "C:supported-calendar-component-set",
     "C:supported-calendar-data",
 ];
 
 #[cfg(all(feature = "carddav", not(feature = "caldav")))]
 const ALLPROP_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
     "CARD:supported-address-data",
 ];
 
 #[cfg(not(any(feature = "caldav", feature = "carddav")))]
 const ALLPROP_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
 ];
 
 // properties returned by PROPFIND with empty body for Microsoft clients.
 const MS_ALLPROP_STR: &[&str] = &[
-    "D:creationdate",
-    "D:displayname",
-    "D:getcontentlanguage",
-    "D:getcontentlength",
-    "D:getcontenttype",
-    "D:getetag",
-    "D:getlastmodified",
-    "D:lockdiscovery",
-    "D:resourcetype",
-    "D:supportedlock",
+    "d:creationdate",
+    "d:displayname",
+    "d:getcontentlanguage",
+    "d:getcontentlength",
+    "d:getcontenttype",
+    "d:getetag",
+    "d:getlastmodified",
+    "d:lockdiscovery",
+    "d:resourcetype",
+    "d:supportedlock",
     "Z:Win32CreationTime",
     "Z:Win32FileAttributes",
     "Z:Win32LastAccessTime",
@@ -254,7 +254,7 @@ fn init_staticprop(p: &[&str]) -> Vec<Element> {
     for a in p {
         let mut e = Element::new2(*a);
         e.namespace = match e.prefix.as_deref() {
-            Some("D") => Some(NS_DAV_URI.to_string()),
+            Some("d") => Some(NS_DAV_URI.to_string()),
             Some("A") => Some(NS_APACHE_URI.to_string()),
             Some("Z") => Some(NS_MS_URI.to_string()),
             _ => None,
@@ -285,7 +285,7 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
                     let ct = "application/xml; charset=utf-8".to_owned();
                     res.headers_mut().typed_insert(davheaders::ContentType(ct));
                     *res.status_mut() = StatusCode::NOT_IMPLEMENTED;
-                    *res.body_mut() = dav_xml_error("<D:propfind-finite-depth/>");
+                    *res.body_mut() = dav_xml_error("<d:propfind-finite-depth/>");
                     return Ok(res);
                 }
                 davheaders::Depth::Infinity
@@ -728,7 +728,7 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
 
         // check the prop namespaces to see what namespaces
         // we need to put in the preamble.
-        let mut ev = XmlWEvent::start_element("D:multistatus").ns("D", NS_DAV_URI);
+        let mut ev = XmlWEvent::start_element("d:multistatus").ns("d", NS_DAV_URI);
         if name != "propertyupdate" {
             let mut a = false;
             let mut m = false;
@@ -896,7 +896,7 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
 
         match prop.namespace.as_deref() {
             Some(NS_DAV_URI) => {
-                pfx = "D";
+                pfx = "d";
                 match prop.name.as_str() {
                     "creationdate" => {
                         if let Ok(time) = meta.created() {
@@ -946,7 +946,7 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
                     "resourcetype" => {
                         let mut elem = prop.clone();
                         if meta.is_dir() && docontent {
-                            let dir = Element::new2("D:collection");
+                            let dir = Element::new2("d:collection");
                             elem.children.push(XMLNode::Element(dir));
 
                             #[cfg(feature = "caldav")]
@@ -969,7 +969,7 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
                     "current-user-principal" => {
                         if let Some(pr) = &self.principal {
                             let mut elem = prop.clone();
-                            let mut principal_href = Element::new2("D:href");
+                            let mut principal_href = Element::new2("d:href");
                             principal_href = principal_href.text(pr.clone());
                             elem.children
                                 .push(xmltree::XMLNode::Element(principal_href));
@@ -1284,9 +1284,9 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         path: &DavPath,
         props: HashMap<StatusCode, Vec<Element>>,
     ) -> Result<(), DavError> {
-        self.emitter.write(XmlWEvent::start_element("D:response"))?;
+        self.emitter.write(XmlWEvent::start_element("d:response"))?;
         let p = path.with_prefix().as_url_string();
-        Element::new2("D:href")
+        Element::new2("d:href")
             .text(p)
             .write_ev(&mut self.emitter)?;
 
@@ -1294,13 +1294,13 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         keys.sort();
         for status in keys {
             let v = props.get(status).unwrap();
-            self.emitter.write(XmlWEvent::start_element("D:propstat"))?;
-            self.emitter.write(XmlWEvent::start_element("D:prop"))?;
+            self.emitter.write(XmlWEvent::start_element("d:propstat"))?;
+            self.emitter.write(XmlWEvent::start_element("d:prop"))?;
             for i in v.iter() {
                 i.write_ev(&mut self.emitter)?;
             }
             self.emitter.write(XmlWEvent::end_element())?;
-            Element::new2("D:status")
+            Element::new2("d:status")
                 .text("HTTP/1.1 ".to_string() + &status.to_string())
                 .write_ev(&mut self.emitter)?;
             self.emitter.write(XmlWEvent::end_element())?;
@@ -1329,15 +1329,15 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         etag: &str,
         calendar_data: &str,
     ) -> DavResult<()> {
-        self.emitter.write(XmlWEvent::start_element("D:response"))?;
+        self.emitter.write(XmlWEvent::start_element("d:response"))?;
 
         let p = href.as_url_string();
-        Element::new2("D:href")
+        Element::new2("d:href")
             .text(p)
             .write_ev(&mut self.emitter)?;
 
-        self.emitter.write(XmlWEvent::start_element("D:propstat"))?;
-        self.emitter.write(XmlWEvent::start_element("D:prop"))?;
+        self.emitter.write(XmlWEvent::start_element("d:propstat"))?;
+        self.emitter.write(XmlWEvent::start_element("d:prop"))?;
 
         // Write calendar-data element with content
         let mut elem = Element::new2("C:calendar-data").ns("C", NS_CALDAV_URI);
@@ -1345,13 +1345,13 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         elem.write_ev(&mut self.emitter)?;
 
         // Write getetag element
-        Element::new2("D:getetag")
+        Element::new2("d:getetag")
             .text(etag)
             .write_ev(&mut self.emitter)?;
 
         self.emitter.write(XmlWEvent::end_element())?; // D:prop
 
-        Element::new2("D:status")
+        Element::new2("d:status")
             .text("HTTP/1.1 200 OK".to_string())
             .write_ev(&mut self.emitter)?;
 
@@ -1363,15 +1363,15 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
 
     #[cfg(feature = "caldav")]
     pub(crate) fn write_calendar_not_found_response(&mut self, href: &str) -> DavResult<()> {
-        self.emitter.write(XmlWEvent::start_element("D:response"))?;
+        self.emitter.write(XmlWEvent::start_element("d:response"))?;
 
-        Element::new2("D:href")
+        Element::new2("d:href")
             .text(href.to_string())
             .write_ev(&mut self.emitter)?;
 
-        self.emitter.write(XmlWEvent::start_element("D:propstat"))?;
+        self.emitter.write(XmlWEvent::start_element("d:propstat"))?;
 
-        Element::new2("D:status")
+        Element::new2("d:status")
             .text("HTTP/1.1 404 Not Found".to_string())
             .write_ev(&mut self.emitter)?;
 
@@ -1388,15 +1388,15 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         etag: &str,
         vcard_data: &str,
     ) -> DavResult<()> {
-        self.emitter.write(XmlWEvent::start_element("D:response"))?;
+        self.emitter.write(XmlWEvent::start_element("d:response"))?;
 
         let p = href.as_url_string();
-        Element::new2("D:href")
+        Element::new2("d:href")
             .text(p)
             .write_ev(&mut self.emitter)?;
 
-        self.emitter.write(XmlWEvent::start_element("D:propstat"))?;
-        self.emitter.write(XmlWEvent::start_element("D:prop"))?;
+        self.emitter.write(XmlWEvent::start_element("d:propstat"))?;
+        self.emitter.write(XmlWEvent::start_element("d:prop"))?;
 
         // Write address-data element with content
         let mut elem = Element::new2("CARD:address-data").ns("CARD", NS_CARDDAV_URI);
@@ -1404,13 +1404,13 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
         elem.write_ev(&mut self.emitter)?;
 
         // Write getetag element
-        Element::new2("D:getetag")
+        Element::new2("d:getetag")
             .text(etag)
             .write_ev(&mut self.emitter)?;
 
         self.emitter.write(XmlWEvent::end_element())?; // D:prop
 
-        Element::new2("D:status")
+        Element::new2("d:status")
             .text("HTTP/1.1 200 OK".to_string())
             .write_ev(&mut self.emitter)?;
 
@@ -1422,15 +1422,15 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
 
     #[cfg(feature = "carddav")]
     pub(crate) fn write_vcard_not_found_response(&mut self, href: &str) -> DavResult<()> {
-        self.emitter.write(XmlWEvent::start_element("D:response"))?;
+        self.emitter.write(XmlWEvent::start_element("d:response"))?;
 
-        Element::new2("D:href")
+        Element::new2("d:href")
             .text(href.to_string())
             .write_ev(&mut self.emitter)?;
 
-        self.emitter.write(XmlWEvent::start_element("D:propstat"))?;
+        self.emitter.write(XmlWEvent::start_element("d:propstat"))?;
 
-        Element::new2("D:status")
+        Element::new2("d:status")
             .text("HTTP/1.1 404 Not Found".to_string())
             .write_ev(&mut self.emitter)?;
 
@@ -1456,7 +1456,7 @@ fn remove_sc_elem(hm: &mut HashMap<StatusCode, Vec<Element>>, sc: StatusCode, e:
         match &el.namespace {
             Some(n) => n.clone(),
             None => match el.prefix.as_deref() {
-                Some("D") => NS_DAV_URI.to_string(),
+                Some("d") => NS_DAV_URI.to_string(),
                 _ => String::new(),
             },
         }
