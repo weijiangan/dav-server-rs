@@ -411,6 +411,10 @@ where
             .and_then(|s| s.to_str().ok())
             .map(|s| s.contains("Microsoft"))
             .unwrap_or(false);
+        // NEXTCLOUD-RS PATCH: the request path for rejection bodies (the
+        // dav-server replies with empty bodies otherwise; PHP's sabre emits
+        // `<d:error>` XML — rejection parity).
+        let req_path = req.uri().path().to_string();
 
         // Turn any DavError results into a HTTP error response.
         match self.handle2(req).await {
@@ -437,11 +441,41 @@ where
                         .header("Expires", "0")
                         .header("Vary", "*");
                 }
-                resp = resp.header("Content-Length", "0").status(err.statuscode());
-                if err.must_close() {
-                    resp = resp.header("connection", "close");
+                if err.statuscode() == StatusCode::INSUFFICIENT_STORAGE {
+                    // NEXTCLOUD-RS PATCH: sabre-style rejection body — PHP
+                    // answers `Sabre\DAV\Exception\InsufficientStorage` with
+                    // "Insufficient space in {dav-path}" (the path relative to
+                    // the files DAV root).
+                    let dav_path = req_path
+                        .strip_prefix("/remote.php/dav/files/")
+                        .map(|p| {
+                            p.split('/').next().map_or_else(
+                                || p.to_string(),
+                                |uid| p.strip_prefix(uid).unwrap_or(p).to_string(),
+                            )
+                        })
+                        .unwrap_or_else(|| req_path.clone());
+                    let xml = format!(
+                        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
+                         <d:error xmlns:d=\"DAV:\" xmlns:s=\"http://sabredav.org/ns\">\n\
+                         \x20 <s:exception>Sabre\\DAV\\Exception\\InsufficientStorage</s:exception>\n\
+                         \x20 <s:message>Insufficient space in {dav_path}</s:message>\n\
+                         </d:error>\n"
+                    );
+                    resp = resp
+                        .header("Content-Length", xml.len().to_string())
+                        .status(err.statuscode());
+                    if err.must_close() {
+                        resp = resp.header("connection", "close");
+                    }
+                    resp.body(Body::from(xml)).unwrap()
+                } else {
+                    resp = resp.header("Content-Length", "0").status(err.statuscode());
+                    if err.must_close() {
+                        resp = resp.header("connection", "close");
+                    }
+                    resp.body(Body::empty()).unwrap()
                 }
-                resp.body(Body::empty()).unwrap()
             }
         }
     }
