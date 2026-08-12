@@ -290,6 +290,17 @@ pub trait DavFileSystem {
         notimplemented_fut!("get_prop")
     }
 
+    /// NEXTCLOUD-RS PATCH (PHASE-22 T6.5): the client's explicitly requested
+    /// property set `(namespace, name)` for `<prop>` PROPFIND requests, so
+    /// drivers can skip work for unrequested property families.
+    ///
+    /// `None` for allprop/propname requests, where every driver property
+    /// must be produced.  Called once per request, before any `read_dir` /
+    /// `get_props` work for that request.  The default implementation is a
+    /// no-op (drivers without batched property families are unaffected).
+    #[allow(unused_variables)]
+    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {}
+
     /// Get quota of this filesystem (used/total space).
     ///
     /// The first value returned is the amount of space used,
@@ -514,6 +525,10 @@ where
         notimplemented_fut!("get_prop")
     }
 
+    /// NEXTCLOUD-RS PATCH (PHASE-22 T6.5): see `DavFileSystem::set_requested_props`.
+    #[allow(unused_variables)]
+    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {}
+
     /// Get quota of this filesystem (used/total space).
     ///
     /// The first value returned is the amount of space used,
@@ -645,6 +660,10 @@ impl<Fs: DavFileSystem + Clone + Send + Sync> GuardedFileSystem<()> for Fs {
         _credentials: &(),
     ) -> FsFuture<'a, Vec<u8>> {
         DavFileSystem::get_prop(self, path, prop)
+    }
+
+    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {
+        DavFileSystem::set_requested_props(self, requested)
     }
 
     fn get_quota(&'_ self, _credentials: &()) -> FsFuture<'_, (u64, Option<u64>)> {

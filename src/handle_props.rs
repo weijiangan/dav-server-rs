@@ -266,7 +266,7 @@ fn init_staticprop(p: &[&str]) -> Vec<Element> {
 
 impl<C: Clone + Send + Sync + 'static> DavInner<C> {
     pub(crate) async fn handle_propfind(
-        self,
+        mut self,
         req: &Request<()>,
         xmldata: &[u8],
     ) -> DavResult<Response<Body>> {
@@ -335,6 +335,20 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
         };
 
         trace!("propfind: type request: {name}");
+
+        // NEXTCLOUD-RS PATCH (PHASE-22 T6.5): hand the parsed `<prop>` set to
+        // the filesystem driver so depth-1 batching can skip unrequested
+        // property families.  Same derivation as PropWriter::new below
+        // (`None` = allprop/propname → everything).  Must run before
+        // `self.fs.clone()` inside PropWriter::new and before any read_dir
+        // work on `self.fs`.
+        let requested = (name == "prop").then(|| {
+            props
+                .iter()
+                .map(|e| (e.namespace.clone(), e.name.clone()))
+                .collect()
+        });
+        self.fs.set_requested_props(requested);
 
         let mut pw = PropWriter::new(
             req,
