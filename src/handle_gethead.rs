@@ -71,6 +71,44 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
             }
         }
 
+        // phase-23.7: resolve the conditional headers BEFORE opening the file —
+        // a 304/412 must not touch the disk.  The metadata fetched above is the
+        // same cache row the opened file would report, so the etag and
+        // last-modified comparisons are identical.
+        if let Some(s) = conditional::if_match(
+            req,
+            Some(meta.as_ref()),
+            self.fs.as_ref(),
+            &self.ls,
+            &path,
+            &self.credentials,
+        )
+        .await
+        {
+            let mut res = Response::new(Body::empty());
+            let headers = res.headers_mut();
+            if let Ok(modified) = meta.modified() {
+                headers.typed_insert(headers::LastModified::from(modified));
+            }
+            if let Some(etag) = davheaders::ETag::from_meta(meta.as_ref()) {
+                headers.typed_insert(etag);
+            }
+            headers.typed_insert(headers::AcceptRanges::bytes());
+            headers.typed_insert(davheaders::ContentType(
+                path.get_mime_type_str().to_owned(),
+            ));
+            // Same lengths the old path produced: 304 carries the full file
+            // size, 412 carries 0 (the `notmod` branch of the length logic
+            // that used to run below).
+            headers.typed_insert(headers::ContentLength(if s == StatusCode::NOT_MODIFIED {
+                meta.len()
+            } else {
+                0
+            }));
+            *res.status_mut() = s;
+            return Ok(res);
+        }
+
         // double check, is it a regular file.
         let mut file = self
             .fs
@@ -87,13 +125,17 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
         let file_etag = davheaders::ETag::from_meta(meta.as_ref());
 
         let mut ranges = Vec::new();
-        let mut do_range = match req.headers().typed_try_get::<davheaders::IfRange>() {
+        // No longer `mut`: the conditional short-circuit above consumed the
+        // only write (it used to clear this on 304/412).
+        let do_range = match req.headers().typed_try_get::<davheaders::IfRange>() {
             Ok(Some(r)) => conditional::ifrange_match(&r, file_etag.as_ref(), meta.modified().ok()),
             Ok(None) => true,
             Err(_) => false,
         };
 
         let mut res = Response::new(Body::empty());
+        // Set only by the 416 (unsatisfiable range) branch below; the
+        // conditional-header short-circuit above returns before this.
         let mut no_body = false;
 
         // set Last-Modified and ETag headers.
@@ -120,21 +162,8 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
         res.headers_mut()
             .typed_insert(headers::AcceptRanges::bytes());
 
-        // handle the if-headers.
-        if let Some(s) = conditional::if_match(
-            req,
-            Some(meta.as_ref()),
-            self.fs.as_ref(),
-            &self.ls,
-            &path,
-            &self.credentials,
-        )
-        .await
-        {
-            *res.status_mut() = s;
-            no_body = true;
-            do_range = false;
-        }
+        // (Conditional headers were already resolved above, before the file
+        // was opened — a 304/412 never reaches this point.)
 
         // see if we want to get one or more ranges.
         if do_range && let Some(r) = req.headers().typed_get::<headers::Range>() {
@@ -211,8 +240,9 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
         if ranges.len() <= 1 {
             res.headers_mut()
                 .typed_insert(davheaders::ContentType(content_type.to_owned()));
-            let notmod = res.status() == StatusCode::NOT_MODIFIED;
-            let len = if head || !no_body || notmod {
+            // 304 never reaches here (it short-circuited before the open);
+            // `notmod` dropped with it.
+            let len = if head || !no_body {
                 ranges[0].count
             } else {
                 0
