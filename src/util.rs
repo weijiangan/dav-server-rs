@@ -167,8 +167,9 @@ pub(crate) fn systemtime_to_httpdate(t: SystemTime) -> String {
 }
 
 pub(crate) fn systemtime_to_rfc3339_without_nanosecond(t: SystemTime) -> String {
-    // 1996-12-19T16:39:57Z
-    DateTime::<Utc>::from(t).to_rfc3339_opts(SecondsFormat::Secs, true)
+    // PHP (sabre) formats creationdate with a numeric offset (`+00:00`),
+    // not `Z` — to_rfc3339_opts(use_z=false) emits `1970-01-01T00:00:00+00:00`.
+    DateTime::<Utc>::from(t).to_rfc3339_opts(SecondsFormat::Secs, false)
 }
 
 // A buffer that implements "Write".
@@ -205,6 +206,6 @@ mod tests {
     #[test]
     fn test_rfc3339_no_nanosecond() {
         let t = UNIX_EPOCH + std::time::Duration::new(1, 5);
-        assert!(systemtime_to_rfc3339_without_nanosecond(t) == "1970-01-01T00:00:01Z");
+        assert!(systemtime_to_rfc3339_without_nanosecond(t) == "1970-01-01T00:00:01+00:00");
     }
 }
