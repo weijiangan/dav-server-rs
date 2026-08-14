@@ -182,17 +182,20 @@ const ALLPROP_STR: &[&str] = &[
 ];
 
 #[cfg(not(any(feature = "caldav", feature = "carddav")))]
+// NEXTCLOUD-RS PATCH (2026-08-14): PHP/SabreDAV's allprop answers with the
+// standard DAV set only — the Nextcloud custom props (oc:/nc:) are handled
+// on explicit request.  Verified against the live oracle's allprop response:
+// getetag, getlastmodified, getcontentlength, getcontenttype, resourcetype,
+// quota-available-bytes, quota-used-bytes (the file-only pair 404s on
+// directories).
 const ALLPROP_STR: &[&str] = &[
-    "d:creationdate",
-    "d:displayname",
-    "d:getcontentlanguage",
     "d:getcontentlength",
     "d:getcontenttype",
     "d:getetag",
     "d:getlastmodified",
-    "d:lockdiscovery",
     "d:resourcetype",
-    "d:supportedlock",
+    "d:quota-available-bytes",
+    "d:quota-used-bytes",
 ];
 
 // properties returned by PROPFIND with empty body for Microsoft clients.
@@ -348,7 +351,12 @@ impl<C: Clone + Send + Sync + 'static> DavInner<C> {
                 .map(|e| (e.namespace.clone(), e.name.clone()))
                 .collect()
         });
-        self.fs.set_requested_props(requested);
+        let depth_code: u8 = match depth {
+            davheaders::Depth::Default | davheaders::Depth::Zero => 0,
+            davheaders::Depth::One => 1,
+            davheaders::Depth::Infinity => 2,
+        };
+        self.fs.set_propfind_request(requested, &path, depth_code);
 
         let mut pw = PropWriter::new(
             req,
@@ -1006,12 +1014,23 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
                         });
                     }
                     "quota-available-bytes" => {
-                        if let Ok((_, Some(avail))) = self.get_quota(qc, path, meta).await {
-                            return self.build_elem(docontent, pfx, prop, avail.to_string());
+                        // NEXTCLOUD-RS PATCH (2026-08-14): collections only —
+                        // PHP's FilesPlugin registers the quota props for
+                        // directories; files answer a 404 propstat.  A
+                        // `None` total means unlimited quota; Nextcloud's
+                        // sentinel value is `-3` (SPACE_UNLIMITED, REQ §6.5).
+                        if meta.is_dir() {
+                            let avail = match self.get_quota(qc, path, meta).await {
+                                Ok((_, Some(a))) => a.to_string(),
+                                _ => "-3".to_string(),
+                            };
+                            return self.build_elem(docontent, pfx, prop, avail);
                         }
                     }
                     "quota-used-bytes" => {
-                        if let Ok((used, _)) = self.get_quota(qc, path, meta).await {
+                        if meta.is_dir()
+                            && let Ok((used, _)) = self.get_quota(qc, path, meta).await
+                        {
                             let used = if self.useragent.contains("WebDAVFS") {
                                 // Need this on MacOs, otherwise the value is off
                                 // by a factor of 10 or so .. ?!?!!?
@@ -1273,7 +1292,10 @@ impl<C: Clone + Send + Sync + 'static> PropWriter<C> {
                 // asked for — PHP/SabreDAV never return unrequested
                 // properties. allprop/propname return everything.
                 .filter(|dp| match &self.requested {
-                    None => true,
+                    // PHP parity (2026-08-14): allprop = the standard DAV set
+                    // only — the driver's custom oc:/nc: props are excluded
+                    // (explicit-request only).  propname keeps everything.
+                    None => self.name != "allprop",
                     Some(req) => req
                         .iter()
                         .any(|(ns, name)| *name == dp.name && *ns == dp.namespace),

@@ -299,7 +299,20 @@ pub trait DavFileSystem {
     /// `get_props` work for that request.  The default implementation is a
     /// no-op (drivers without batched property families are unaffected).
     #[allow(unused_variables)]
-    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {}
+    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {
+        self.set_propfind_request(requested, &DavPath::new("/").unwrap(), 0)
+    }
+
+    /// NEXTCLOUD-RS PATCH (PHASE-22 T6.5 extension, 2026-08-14): the parsed
+    /// `<prop>` set PLUS the propfind's target path and Depth header — the
+    /// filesystem's rich-workspace props need the target-vs-child
+    /// distinction (PHP's WorkspacePlugin depth-skip).  Default no-op.
+    fn set_propfind_request(
+        &mut self,
+        _requested: Option<Vec<(Option<String>, String)>>,
+        _path: &DavPath,
+        _depth: u8,
+    ) {}
 
     /// Get quota of this filesystem (used/total space).
     ///
@@ -527,7 +540,20 @@ where
 
     /// NEXTCLOUD-RS PATCH (PHASE-22 T6.5): see `DavFileSystem::set_requested_props`.
     #[allow(unused_variables)]
-    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {}
+    fn set_requested_props(&mut self, requested: Option<Vec<(Option<String>, String)>>) {
+        self.set_propfind_request(requested, &DavPath::new("/").unwrap(), 0)
+    }
+
+    /// NEXTCLOUD-RS PATCH (PHASE-22 T6.5 extension, 2026-08-14): the parsed
+    /// `<prop>` set PLUS the propfind's target path and Depth header — the
+    /// filesystem's rich-workspace props need the target-vs-child
+    /// distinction (PHP's WorkspacePlugin depth-skip).  Default no-op.
+    fn set_propfind_request(
+        &mut self,
+        _requested: Option<Vec<(Option<String>, String)>>,
+        _path: &DavPath,
+        _depth: u8,
+    ) {}
 
     /// Get quota of this filesystem (used/total space).
     ///
